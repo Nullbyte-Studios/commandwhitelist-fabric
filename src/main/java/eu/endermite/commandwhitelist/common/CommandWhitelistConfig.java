@@ -57,10 +57,22 @@ public final class CommandWhitelistConfig {
     private float soundPitch = 1.0f;
     private boolean debug;
 
+    /** False when the file existed but could not be read/parsed and built-in defaults were used instead. */
+    private boolean loadedFromFile = true;
+
     private CommandWhitelistConfig(Path file, JsonObject root) {
         this.file = file;
         this.root = root;
         parse();
+    }
+
+    private CommandWhitelistConfig fallback() {
+        this.loadedFromFile = false;
+        return this;
+    }
+
+    public boolean loadedFromFile() {
+        return loadedFromFile;
     }
 
     /**
@@ -80,12 +92,12 @@ public final class CommandWhitelistConfig {
             JsonElement parsed = JsonParser.parseString(raw);
             if (!parsed.isJsonObject()) {
                 LOGGER.warn("Config {} is not a JSON object; using defaults without overwriting.", file);
-                return new CommandWhitelistConfig(file, defaults);
+                return new CommandWhitelistConfig(file, defaults).fallback();
             }
             loaded = parsed.getAsJsonObject();
         } catch (IOException | JsonParseException ex) {
             LOGGER.warn("Could not read {}: {}; using defaults without overwriting.", file, ex.getMessage());
-            return new CommandWhitelistConfig(file, defaults);
+            return new CommandWhitelistConfig(file, defaults).fallback();
         }
 
         JsonObject schemaDefaults = defaultJson(false);

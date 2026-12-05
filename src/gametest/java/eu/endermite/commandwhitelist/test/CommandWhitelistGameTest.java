@@ -295,6 +295,40 @@ public class CommandWhitelistGameTest {
                     } catch (Exception e) {
                         throw new RuntimeException(e);
                     }
+
+                    // 7. Suggestion response with no recorded buffer (reused id / flooded past the cap) must fail closed.
+                    //    Send a response for an id that was never requested (1.21.x answers synchronously, so a real
+                    //    request can't have its buffer dropped in between).
+                    TestCapture.clear();
+                    com.mojang.brigadier.context.StringRange range = com.mojang.brigadier.context.StringRange.at(13);
+                    player.connection.send(new net.minecraft.network.protocol.game.ClientboundCommandSuggestionsPacket(77,
+                            new com.mojang.brigadier.suggestion.Suggestions(range,
+                                    List.of(new com.mojang.brigadier.suggestion.Suggestion(range, "secret_opt")))));
+                })
+                .thenExecuteAfter(2, () -> {
+                    helper.assertTrue(TestCapture.suggestionPacketCountFor(player) == 1,
+                            "Expected 1 suggestion packet for the buffer-less request, got " + TestCapture.suggestionPacketCountFor(player));
+                    List<String> leaked = TestCapture.lastSuggestionsFor(player);
+                    helper.assertTrue(leaked.isEmpty(), "Buffer-less suggestion response leaked unfiltered suggestions: " + leaked);
+
+                    // 8. /cw reload with a broken file keeps the previous whitelist instead of switching to defaults
+                    try {
+                        Files.writeString(CONFIG, "{ this is not json");
+                    } catch (Exception e) {
+                        throw new RuntimeException(e);
+                    }
+                    TestCapture.clear();
+                    runCw(helper, admin, "cw reload", true);
+                    helper.assertTrue(TestCapture.chatFor(admin).stream().anyMatch(s -> s.contains("previous whitelist is still active")),
+                            "Expected failed-reload warning, got: " + TestCapture.chatFor(admin));
+                    helper.assertTrue(CommandWhitelistMod.getInstance().getConfig().loadedFromFile(),
+                            "Failed reload replaced the live config with built-in defaults");
+                    TestCapture.clear();
+                    player.connection.handleChatCommand(new ServerboundChatCommandPacket("list"));
+                })
+                .thenExecuteAfter(2, () -> {
+                    helper.assertTrue(TestCapture.actionBarFor(player).stream().anyMatch(s -> s.contains("Blocked:")),
+                            "After a failed reload /list must still be blocked by the previous whitelist");
                 })
                 .thenSucceed();
     }

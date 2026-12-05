@@ -3,8 +3,8 @@ package eu.endermite.commandwhitelist.common;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Collection;
-import java.util.LinkedHashSet;
 import java.util.Set;
+import java.util.concurrent.CopyOnWriteArraySet;
 
 /**
  * Represents a configured permission group with whitelisted commands and blacklisted subcommands.
@@ -14,8 +14,9 @@ public class CWGroup {
     private final String id;
     private final String permission;
     private final @Nullable String commandDeniedMessage;
-    private final Set<String> commands = new LinkedHashSet<>();
-    private final Set<String> subCommands = new LinkedHashSet<>();
+    // copy-on-write: suggestion filtering may iterate off the server thread while /cw add|remove mutates
+    private final Set<String> commands = new CopyOnWriteArraySet<>();
+    private final Set<String> subCommands = new CopyOnWriteArraySet<>();
 
     public CWGroup(
             String id,

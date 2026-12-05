@@ -23,6 +23,12 @@ Server-side mod that controls exactly which commands and subcommands players can
 - Customize the "no such command" message with MiniMessage formatting, `<command>` placeholder, `CHAT` / `ACTIONBAR` / `CHAT_AND_ACTIONBAR` delivery, and per-group `custom_command_denied_message`
 - Play a configurable sound when a command is denied
 
+## Differences from the plugin
+
+- No Velocity / Waterfall (BungeeCord) / ProtocolLib modules: this is a single Fabric server mod. Install it on each backend server.
+- Only commands typed by players are filtered. Console, command blocks, functions and `/execute` run by other sources are not restricted.
+- If `/cw reload` hits a broken `config/commandwhitelist.json`, the previous whitelist stays active and the error is logged.
+
 ## Commands
 
 | Command | Permission | Description |

@@ -14,6 +14,10 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
 @Mixin(ServerCommonPacketListenerImpl.class)
 public abstract class ServerCommonPacketListenerImplMixin {
 
+    private static Suggestions original(ClientboundCommandSuggestionsPacket packet) {
+        return packet.toSuggestions();
+    }
+
     @ModifyVariable(
             method = "send(Lnet/minecraft/network/protocol/Packet;)V",
             at = @At("HEAD"),
@@ -30,11 +34,17 @@ public abstract class ServerCommonPacketListenerImplMixin {
         if (mod == null) {
             return packet;
         }
-        String buffer = ((SuggestionBufferTracker) gameListener).commandwhitelist$takeSuggestionBuffer(suggestionsPacket.id());
-        if (buffer == null) {
+        if (mod.hasBypass(gameListener.player)) {
             return packet;
         }
-        Suggestions original = suggestionsPacket.toSuggestions();
+        String buffer = ((SuggestionBufferTracker) gameListener).commandwhitelist$takeSuggestionBuffer(suggestionsPacket.id());
+        if (buffer == null) {
+            // Fail closed: every real request records its buffer first, so a response with no buffer means a
+            // client reused a request id or flooded past the 32-entry cap. Never leak unfiltered suggestions.
+            return new ClientboundCommandSuggestionsPacket(suggestionsPacket.id(),
+                    new Suggestions(original(suggestionsPacket).getRange(), java.util.List.of()));
+        }
+        Suggestions original = original(suggestionsPacket);
         Suggestions filtered = mod.filterSuggestions(gameListener.player, buffer, original);
         if (filtered.getList().size() == original.getList().size()) {
             return packet;

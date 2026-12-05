@@ -29,6 +29,7 @@ import java.util.function.Predicate;
  * Main Fabric entrypoint for CommandWhitelist.
  */
 public class CommandWhitelistMod implements ModInitializer {
+    private static final org.slf4j.Logger LOGGER = org.slf4j.LoggerFactory.getLogger("commandwhitelist");
 
     public static final String MOD_ID = "commandwhitelist";
 
@@ -63,8 +64,27 @@ public class CommandWhitelistMod implements ModInitializer {
         this.config = CommandWhitelistConfig.load(getConfigPath());
     }
 
+    /**
+     * Reload for a running server: a broken file keeps the CURRENT policy instead of silently switching
+     * to the (possibly more permissive) built-in defaults. First boot still falls back to defaults.
+     * @return false if the file was unreadable and the old config was kept
+     */
+    public boolean reloadKeepingOnFailure() {
+        CommandWhitelistConfig next = CommandWhitelistConfig.load(getConfigPath());
+        if (!next.loadedFromFile() && this.config != null) {
+            LOGGER.error("Not applying unreadable {}; keeping the previous whitelist.", getConfigPath());
+            return false;
+        }
+        this.config = next;
+        return true;
+    }
+
     public void reloadAndNotify(CommandSourceStack source) {
-        reload();
+        if (!reloadKeepingOnFailure()) {
+            Compat.send(source, CWCommand.MINI_MESSAGE.deserialize(
+                    "<red>config/commandwhitelist.json could not be read; the previous whitelist is still active. Check the server log."));
+            return;
+        }
         MinecraftServer srv = source.getServer();
         for (ServerPlayer player : srv.getPlayerList().getPlayers()) {
             srv.getCommands().sendCommands(player);
