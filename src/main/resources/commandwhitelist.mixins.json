@@ -1,0 +1,14 @@
+{
+  "required": true,
+  "package": "eu.endermite.commandwhitelist.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "CommandNodeAccessor",
+    "CommandsMixin",
+    "ServerGamePacketListenerImplMixin",
+    "ServerCommonPacketListenerImplMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "id": "${id}",
+  "version": "${version}",
+  "name": "${name}",
+  "description": "Control what commands players can use or tab complete on your server. Fabric port of CommandWhitelist.",
+  "authors": ["YouHaveTrouble"],
+  "contributors": ["Nullbyte Studios (Fabric port)"],
+  "contact": {
+    "homepage": "https://github.com/Nullbyte-Studios/commandwhitelist-fabric",
+    "sources": "https://github.com/Nullbyte-Studios/commandwhitelist-fabric",
+    "issues": "https://github.com/Nullbyte-Studios/commandwhitelist-fabric/issues"
+  },
+  "license": "GPL-2.0-only",
+  "icon": "assets/commandwhitelist/icon.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["eu.endermite.commandwhitelist.CommandWhitelistMod"]
+  },
+  "mixins": [
+    "commandwhitelist.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=${loader}",
+    "minecraft": "${minecraft}",
+    "fabric-api": "*",
+    "fabric-permissions-api-v0": "*"
+  }
+}
